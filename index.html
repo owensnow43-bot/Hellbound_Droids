@@ -43,32 +43,12 @@ footer{margin-top:48px;text-align:center;font-size:13px;letter-spacing:.14em;col
 .pair .photo{aspect-ratio:3/4;padding:8px;font-size:12px}
 .pair .bar{position:absolute;left:0;right:0;bottom:0;padding:9px 10px;text-align:center;font-weight:800;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#02030a;background:repeating-linear-gradient(-45deg,#f9c52b 0 14px,#d9a820 14px 28px);border-top:2px solid #02030a}
 
-#intro{position:fixed;inset:0;z-index:100;background:#02030a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:24px;text-align:center;cursor:pointer;transition:transform .7s cubic-bezier(.7,0,.2,1),opacity .7s ease;
-background-image:radial-gradient(1.5px 1.5px at 12% 8%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 82% 6%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 28% 22%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 91% 31%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 7% 58%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 68% 67%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 94% 82%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 24% 90%,#fff 50%,transparent 51%)}
-#intro.leaving{transform:translateY(-100%);opacity:0;pointer-events:none}
-#intro.gone{display:none}
 [hidden]{display:none!important}
-.drop{width:min(78vw,380px);animation:fall 1.5s cubic-bezier(.45,0,.9,.5) both}
-.drop img{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 0 0 1px #2a2410,0 18px 50px rgba(0,0,0,.8)}
-.wordmark{font-weight:800;color:var(--y);font-size:clamp(28px,9vw,48px);letter-spacing:.12em;line-height:1.1;text-transform:uppercase}
-.wordmark small{display:block;font-size:.34em;letter-spacing:.4em;font-weight:600;margin-top:10px}
-@keyframes fall{0%{transform:translateY(-110vh)}52%{transform:translateY(0)}68%{transform:translateY(-12%)}80%{transform:translateY(0)}90%{transform:translateY(-4%)}100%{transform:translateY(0)}}
-.hit{color:var(--y);font-weight:800;letter-spacing:.2em;text-transform:uppercase;font-size:13px;background:none;border:0;padding:14px 10px;white-space:nowrap;font-family:inherit;cursor:pointer;opacity:0;animation:show .01s linear 1.7s forwards,blink 1.4s ease-in-out 1.7s infinite}
-.hit .touch{display:none}
-.hit:focus-visible{outline:2px solid #fff;outline-offset:4px}
-@media (hover:none){.hit .mouse{display:none}.hit .touch{display:inline}}
-@keyframes show{to{opacity:1}}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
 .noscroll{overflow:hidden}
-@media (prefers-reduced-motion:reduce){.drop{animation:none}.hit{animation:show .01s linear 0s forwards}#intro{transition:opacity .3s}#intro.leaving{transform:none}}
 a{color:var(--y)}
 </style>
 </head>
 <body>
-<div id="intro" role="dialog" aria-label="Welcome to Hellbound Droidsmith Emporium">
-<div class="drop"><img id="logo" src="logo.jpg" alt="Hellbound Droidsmith Emporium logo"><div class="wordmark" id="wordmark" hidden>Hellbound<small>Droidsmith Emporium</small></div></div>
-<button class="hit" id="enter" type="button"><span class="mouse">Hit any button to continue</span><span class="touch">Tap to continue</span></button>
-</div>
 <main>
 <header>
 <div class="eyebrow">Hellbound Droidsmith Emporium</div>
@@ -81,14 +61,14 @@ a{color:var(--y)}
 <h2>Droids</h2>
 
 <div class="card">
-<div class="photo"><!-- Replace with: <img src="ap5.jpg" alt="AP-5 on Bricks' chassis"> -->[ PHOTO: AP-5 and Bricks ]</div>
+<div class="photo"><img src="ap5.jpg" alt="AP-5 mounted on top of Bricks, listening" loading="lazy"></div>
 <h3>AP-5</h3>
 <div class="role">Imperial security droid &middot; Now in private service</div>
 <p>Formal, exacting and not impressed with you. He rides Bricks' chassis and answers questions in his own voice, powered by an AIPI voice assistant.</p>
 </div>
 
 <div class="card">
-<div class="photo">[ PHOTO: Bricks ]</div>
+<div class="photo"><img src="bricks.jpg" alt="Bricks, Unit 05, hazard-yellow GNK power droid" loading="lazy"></div>
 <h3>BRICKS</h3>
 <div class="role">Unit 05 &middot; GNK power droid</div>
 <p>Hazard-yellow Industrial Automaton hardware, recovered from the same abandoned operation as Slag. Cheerful about it. Damaged vocoder, no complaints.</p>
@@ -127,25 +107,404 @@ a{color:var(--y)}
 <footer><img src="logo.jpg" alt="Hellbound Droidsmith Emporium logo" style="width:120px;height:auto;display:block;margin:0 auto 18px;border-radius:4px"><br>Hellbound Droidsmith Emporium &middot; Reno, Nevada</footer>
 </main>
 <script>
+(function () {
+  'use strict';
+
+  var BADGE_SRC = 'badge.png';
+  var W = 1920, H = 1080;
+  var BADGE = { cx: 960, cy: 452, size: 480 };
+  var IMPACT = 0.95, rimR = 196;
+
+  // ── math ──────────────────────────────────────────────────────────────────
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var E = {
+    inCubic:  function (t) { return t * t * t; },
+    inQuad:   function (t) { return t * t; },
+    outQuad:  function (t) { return t * (2 - t); },
+    outCubic: function (t) { return (--t) * t * t + 1; },
+    outQuart: function (t) { return 1 - (--t) * t * t * t; },
+    outBack:  function (t) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+  };
+  function interp(input, output, ease) {
+    ease = ease || function (t) { return t; };
+    return function (t) {
+      if (t <= input[0]) return output[0];
+      if (t >= input[input.length - 1]) return output[output.length - 1];
+      for (var i = 0; i < input.length - 1; i++) {
+        if (t >= input[i] && t <= input[i + 1]) {
+          var span = input[i + 1] - input[i];
+          var local = span === 0 ? 0 : (t - input[i]) / span;
+          return output[i] + (output[i + 1] - output[i]) * ease(local);
+        }
+      }
+      return output[output.length - 1];
+    };
+  }
+  function mulberry(seed) { return function () { var x = Math.sin(seed++) * 10000; return x - Math.floor(x); }; }
+
+  // tweens
+  var yFall = interp([0.35, IMPACT], [-1040, 0], E.inCubic);
+  var sFall = interp([0.35, IMPACT], [1.9, 1.0], E.inQuad);
+  var rFall = interp([0.35, IMPACT], [-16, 0], E.outQuad);
+  var oFall = interp([0.30, 0.52], [0, 1]);
+  var sqX = interp([0.95, 1.00, 1.08, 1.18, 1.30], [1, 1.16, 0.94, 1.03, 1]);
+  var sqY = interp([0.95, 1.00, 1.08, 1.18, 1.30], [1, 0.82, 1.08, 0.97, 1]);
+  var flashO = interp([0.92, 0.96, 1.18], [0, 0.72, 0], E.outQuad);
+  var barFillFn = interp([2.2, 3.7], [0, 100]);
+
+  // particle tables
+  var rngE = mulberry(21);
+  var EMBERS = [];
+  for (var i = 0; i < 36; i++) EMBERS.push({
+    x: rngE() * W, baseY: rngE(), spd: 0.04 + rngE() * 0.10,
+    sway: 18 + rngE() * 64, swSpd: 0.5 + rngE() * 1.2, size: 2 + rngE() * 5,
+    ph: rngE() * Math.PI * 2, flick: 0.6 + rngE() * 1.6,
+    c: rngE() > 0.5 ? '255,176,96' : '255,118,48'
+  });
+  var rngS = mulberry(7);
+  var SPARKS = [];
+  for (var j = 0; j < 26; j++) SPARKS.push({
+    ang: (j / 26) * Math.PI * 2 + (rngS() - 0.5) * 0.3,
+    dist: 120 + rngS() * 230, len: 16 + rngS() * 30,
+    dur: 0.34 + rngS() * 0.28, delay: rngS() * 0.05, hue: rngS()
+  });
+  var BOLTS = [];
+  for (var k = 0; k < 6; k++) BOLTS.push({ ang: ((-90 + k * 60) * Math.PI) / 180, start: 1.05 + k * 0.05 });
+
+  // ── tiny DOM helper ─────────────────────────────────────────────────────────
+  function el(style, parent) {
+    var d = document.createElement('div');
+    d.style.position = 'absolute';
+    if (style) for (var key in style) d.style[key] = style[key];
+    if (parent) parent.appendChild(d);
+    return d;
+  }
+  function ensureFonts() {
+    if (document.getElementById('hb-splash-fonts')) return;
+    var l = document.createElement('link');
+    l.id = 'hb-splash-fonts'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Oswald:wght@300;400;500;600&display=swap';
+    document.head.appendChild(l);
+  }
+
+  var current = null;
+  function play(opts) {
+    opts = opts || {};
+    var duration = opts.duration != null ? opts.duration : 5;
+    var fadeOut = opts.fadeOut != null ? opts.fadeOut : 0.6;
+    var skippable = opts.skippable !== false;
+    var parent = opts.parent || document.body;
+    ensureFonts();
+    var portrait = window.innerWidth < window.innerHeight;
+    current = null;
+
+    // overlay (covers viewport, blocks app)
+    var overlay = el({
+      position: 'fixed', inset: '0', left: '0', top: '0', width: '100%', height: '100%',
+      background: '#0a0806', overflow: 'hidden', zIndex: '2147483600',
+      opacity: '1', cursor: skippable ? 'pointer' : 'default'
+    });
+    overlay.setAttribute('role', 'presentation');
+
+    // cover-scale wrapper: 1920x1080 stage scaled to fill viewport
+    var cover = el({ left: '50%', top: '50%', width: W + 'px', height: H + 'px', transformOrigin: '50% 50%' }, overlay);
+    function fit() {
+      var s = Math.max(window.innerWidth / W, window.innerHeight / H);
+      cover.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+    }
+    fit(); window.addEventListener('resize', fit);
+    current = overlay;
+
+    // zoom wrapper (slow camera push)
+    var zoom = el({ left: '0', top: '0', width: W + 'px', height: H + 'px', transformOrigin: '50% 46%', overflow: 'hidden' }, cover);
+
+    // ── background ────────────────────────────────────────────────────────────
+    var bgGlow = el({ inset: '0', left: '0', top: '0', width: '100%', height: '100%' }, zoom);
+    el({ inset: '0', left: '0', top: '0', width: '100%', height: '100%',
+      background: 'radial-gradient(ellipse 120% 100% at 50% 34%, rgba(10,8,6,0) 38%, rgba(5,4,3,0.88) 100%)' }, zoom);
+    el({ inset: '0', left: '0', top: '0', width: '100%', height: '100%',
+      boxShadow: 'inset 0 0 260px 70px rgba(0,0,0,0.92)' }, zoom);
+
+    // ── embers ────────────────────────────────────────────────────────────────
+    var emberEls = EMBERS.map(function (e) {
+      return el({ width: e.size + 'px', height: e.size + 'px', borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(' + e.c + ',0.95), rgba(' + e.c + ',0) 70%)',
+        boxShadow: '0 0 ' + (e.size * 2.4) + 'px rgba(' + e.c + ',0.6)', willChange: 'transform,opacity' }, zoom);
+    });
+
+    // ── shake wrapper (impact) ──────────────────────────────────────────────────
+    var shake = el({ left: '0', top: '0', width: W + 'px', height: H + 'px' }, zoom);
+
+    // ground FX
+    var ring = el({ left: (BADGE.cx - 160) + 'px', top: (BADGE.cy - 160) + 'px', width: '320px', height: '320px',
+      borderRadius: '50%', border: '3px solid rgba(232,152,82,0.8)', mixBlendMode: 'screen', opacity: '0' }, shake);
+    var dust = el({ left: (BADGE.cx - 200) + 'px', top: (BADGE.cy - 200) + 'px', width: '400px', height: '400px',
+      borderRadius: '50%', opacity: '0',
+      background: 'radial-gradient(circle, rgba(120,90,70,0) 55%, rgba(150,112,82,0.5) 70%, rgba(120,90,70,0) 82%)' }, shake);
+
+    // badge
+    var badgeWrap = el({ left: (BADGE.cx - BADGE.size / 2) + 'px', top: (BADGE.cy - BADGE.size / 2) + 'px',
+      width: BADGE.size + 'px', height: BADGE.size + 'px', transformOrigin: '50% 54%',
+      filter: 'drop-shadow(0 30px 42px rgba(0,0,0,0.62))', willChange: 'transform,opacity' }, shake);
+    var badgeImg = document.createElement('img');
+    badgeImg.src = BADGE_SRC; badgeImg.draggable = false;
+    badgeImg.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
+    badgeWrap.appendChild(badgeImg);
+
+    // bolts
+    var boltEls = BOLTS.map(function () {
+      var wrap = el({ transform: 'translate(-50%,-50%)', opacity: '0' }, shake);
+      var hex = el({ width: '27px', height: '27px',
+        clipPath: 'polygon(25% 2%,75% 2%,100% 50%,75% 98%,25% 98%,0% 50%)',
+        background: 'linear-gradient(145deg,#caa06a,#7a4f2e)',
+        boxShadow: 'inset 0 1px 2px rgba(255,220,170,0.5),0 2px 4px rgba(0,0,0,0.5)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }, wrap);
+      el({ width: '9px', height: '9px', borderRadius: '50%', background: '#3a2415', position: 'static',
+        boxShadow: 'inset 0 1px 1px rgba(0,0,0,0.8)' }, hex);
+      var glow = el({ inset: '-11px', left: '-11px', top: '-11px', right: '-11px', bottom: '-11px', borderRadius: '50%',
+        background: 'radial-gradient(circle, rgba(255,210,140,0.9), rgba(255,160,80,0) 70%)', mixBlendMode: 'screen', opacity: '0' }, wrap);
+      return { wrap: wrap, hex: hex, glow: glow };
+    });
+
+    // power-on glow
+    var pgSize = 300;
+    var powerGlow = el({ left: (BADGE.cx - pgSize / 2) + 'px', top: (BADGE.cy - pgSize / 2 - 8) + 'px',
+      width: pgSize + 'px', height: pgSize + 'px', mixBlendMode: 'screen', opacity: '0',
+      background: 'radial-gradient(circle, rgba(255,178,94,0.9) 0%, rgba(230,120,40,0.42) 32%, rgba(200,90,30,0) 66%)' }, shake);
+
+    // shine sweep
+    var shineClip = el({ left: (BADGE.cx - BADGE.size / 2) + 'px', top: (BADGE.cy - BADGE.size / 2) + 'px',
+      width: BADGE.size + 'px', height: BADGE.size + 'px', borderRadius: '50%', overflow: 'hidden',
+      mixBlendMode: 'screen', opacity: '0' }, shake);
+    var shineBar = el({ top: (-BADGE.size * 0.3) + 'px', width: (BADGE.size * 0.42) + 'px', height: (BADGE.size * 1.6) + 'px',
+      transform: 'rotate(18deg)', filter: 'blur(2px)',
+      background: 'linear-gradient(90deg, rgba(255,225,180,0) 0%, rgba(255,234,204,0.55) 50%, rgba(255,225,180,0) 100%)' }, shineClip);
+
+    // sparks
+    var sparkEls = SPARKS.map(function (s) {
+      var col = s.hue > 0.6 ? '#ffd27a' : s.hue > 0.3 ? '#ff9b3c' : '#ff6a2a';
+      return el({ height: '2.4px', borderRadius: '2px', mixBlendMode: 'screen', filter: 'blur(0.4px)', opacity: '0',
+        background: 'linear-gradient(90deg,' + col + ',rgba(255,120,40,0))' }, shake);
+    });
+
+    // flash
+    var flash = el({ inset: '0', left: '0', top: '0', width: '100%', height: '100%', mixBlendMode: 'screen', opacity: '0',
+      background: 'radial-gradient(circle at 50% 47%, rgba(255,238,210,0.9), rgba(255,200,150,0.2) 45%, rgba(255,180,120,0) 70%)' }, shake);
+
+    // ── bottom text ─────────────────────────────────────────────────────────────
+    var textBlock = el({ left: '0', right: '0', top: '766px', display: 'flex', flexDirection: 'column',
+      alignItems: 'center', width: '100%' }, zoom);
+    var divider = el({ position: 'static', width: '0px', height: '1px', marginBottom: '22px', opacity: '0',
+      background: 'linear-gradient(90deg, rgba(214,150,90,0), rgba(214,150,90,0.85), rgba(214,150,90,0))' }, textBlock);
+    var subtitle = el({ position: 'static', fontFamily: "'Cinzel', serif", fontSize: (portrait ? '30px' : '40px'), fontWeight: '600',
+      letterSpacing: (portrait ? '0.3em' : '0.42em'), paddingLeft: (portrait ? '0.3em' : '0.42em'), color: '#e8d3b4', opacity: '0',
+      textShadow: '0 2px 16px rgba(0,0,0,0.6)' }, textBlock);
+    subtitle.textContent = 'MEET THE FLEET';
+    var loadWrap = el({ position: 'static', marginTop: '34px', width: (portrait ? '420px' : '440px'), opacity: '0' }, textBlock);
+    var loadRow = el({ position: 'static', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+      marginBottom: '10px', fontFamily: "'Oswald', sans-serif", fontSize: (portrait ? '20px' : '14px'), letterSpacing: '0.32em',
+      textTransform: 'uppercase', color: '#b98a5e' }, loadWrap);
+    var loadLabel = el({ position: 'static' }, loadRow); loadLabel.textContent = 'Powering Up';
+    var loadPct = el({ position: 'static', color: '#d6a06a', fontVariantNumeric: 'tabular-nums' }, loadRow);
+    loadPct.textContent = '0%';
+    var barTrack = el({ position: 'relative', height: '3px', borderRadius: '2px', background: 'rgba(120,80,50,0.3)', overflow: 'hidden' }, loadWrap);
+    var barFill = el({ left: '0', top: '0', bottom: '0', width: '0%', height: '100%',
+      background: 'linear-gradient(90deg,#8a5a2e,#d6a05c,#f0c886)', boxShadow: '0 0 10px rgba(230,160,80,0.7)' }, barTrack);
+
+    // replaces the load bar once calibration completes; pulses while holding
+    var hint = el({ position: 'static', marginTop: '-24px', opacity: '0',
+      fontFamily: "'Oswald', sans-serif", fontSize: (portrait ? '24px' : '14px'), letterSpacing: (portrait ? '0.24em' : '0.32em'),
+      textTransform: 'uppercase', color: '#b98a5e' }, textBlock);
+    var touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
+    hint.textContent = touch ? 'Tap to continue' : 'Press any key to continue';
+    var hintShown = false;
+
+    // ── boot-sequence ticker (top-left of stage) ────────────────────────────────
+    var BOOT_LINES = [
+      'HELLBOUND DROIDSMITH EMPORIUM',
+      'SECTOR: RENO / NEVADA',
+      'DROID REGISTRY: SYNCED',
+      'AP-5 VOICE MODULE: ONLINE',
+      'BRICKS UNIT 05: STANDING BY',
+      'WELCOME, VISITOR'
+    ];
+    var bootWrap = el({ left: (portrait ? '700px' : '76px'), top: (portrait ? '40px' : '76px'), fontFamily: "'JetBrains Mono', Menlo, Consolas, monospace",
+      fontSize: (portrait ? '15px' : '15px'), lineHeight: (portrait ? '1.7' : '2'), letterSpacing: (portrait ? '0.08em' : '0.14em'), color: '#b98a5e',
+      textShadow: '0 0 8px rgba(185,138,94,0.35)' }, cover);
+    var bootTimers = BOOT_LINES.map(function (line, i) {
+      return setTimeout(function () {
+        var l = el({ position: 'static', opacity: '0', transition: 'opacity 0.25s ease' }, bootWrap);
+        l.textContent = '> ' + line;
+        requestAnimationFrame(function () { l.style.opacity = '1'; });
+      }, 400 + i * 520);
+    });
+
+    // ── per-frame render ────────────────────────────────────────────────────────
+    function render(t) {
+      // camera zoom
+      zoom.style.transform = 'scale(' + (1 + 0.035 * clamp(t / 5, 0, 1)) + ')';
+
+      // background glow
+      var ramp = clamp(t / 2.2, 0, 1);
+      var pulse = 0.85 + 0.15 * Math.sin(t * 1.6);
+      var gi = (0.16 + 0.30 * ramp) * pulse;
+      if (t > IMPACT && t < IMPACT + 0.6) gi += 0.28 * Math.exp(-(t - IMPACT) / 0.18);
+      bgGlow.style.background = 'radial-gradient(ellipse 80% 62% at 50% 94%, rgba(214,128,54,' + gi + ') 0%, rgba(140,70,30,' + (gi * 0.5) + ') 30%, rgba(10,8,6,0) 62%)';
+
+      // embers
+      for (var a = 0; a < EMBERS.length; a++) {
+        var e = EMBERS[a];
+        var yy = (((e.baseY - t * e.spd) % 1) + 1) % 1;
+        var x = e.x + Math.sin(t * e.swSpd + e.ph) * e.sway;
+        var fl = 0.4 + 0.6 * Math.abs(Math.sin(t * e.flick + e.ph));
+        emberEls[a].style.transform = 'translate(' + x + 'px,' + (H * yy) + 'px)';
+        emberEls[a].style.opacity = fl * Math.sin(yy * Math.PI) * 0.85;
+      }
+
+      // camera shake
+      var sx = 0, sy = 0, sdt = t - IMPACT;
+      if (sdt >= 0) { var amp = 26 * Math.exp(-sdt / 0.11); if (amp >= 0.3) { sx = amp * Math.sin(sdt * 92); sy = amp * Math.cos(sdt * 78) * 0.8; } }
+      shake.style.transform = 'translate(' + sx + 'px,' + sy + 'px)';
+
+      // ground fx
+      if (sdt >= 0 && sdt <= 0.9) {
+        var p = clamp(sdt / 0.62, 0, 1), p2 = clamp(sdt / 0.85, 0, 1);
+        ring.style.opacity = (1 - p) * 0.7; ring.style.transform = 'scale(' + (0.3 + p * 2.6) + ')';
+        dust.style.opacity = (1 - p2) * 0.42; dust.style.transform = 'scale(' + (0.4 + p2 * 2.2) + ')';
+      } else { ring.style.opacity = '0'; dust.style.opacity = '0'; }
+
+      // badge
+      var base = sFall(t);
+      var breathe = t > 1.3 ? 1 + 0.01 * Math.sin((t - 1.3) * 1.8) : 1;
+      badgeWrap.style.opacity = oFall(t);
+      badgeWrap.style.transform = 'translateY(' + yFall(t) + 'px) rotate(' + rFall(t) + 'deg) scale(' +
+        (base * breathe * sqX(t)) + ',' + (base * breathe * sqY(t)) + ')';
+
+      // bolts
+      for (var b = 0; b < BOLTS.length; b++) {
+        var bo = BOLTS[b], bp = clamp((t - bo.start) / 0.42, 0, 1);
+        if (bp <= 0) { boltEls[b].wrap.style.opacity = '0'; continue; }
+        var be = E.outBack(bp), r = 560 + (rimR - 560) * be;
+        boltEls[b].wrap.style.left = (BADGE.cx + Math.cos(bo.ang) * r) + 'px';
+        boltEls[b].wrap.style.top = (BADGE.cy + Math.sin(bo.ang) * r) + 'px';
+        boltEls[b].wrap.style.opacity = clamp(bp * 3, 0, 1);
+        boltEls[b].hex.style.transform = 'rotate(' + (-260 * (1 - be)) + 'deg)';
+        boltEls[b].glow.style.opacity = bp > 0.78 ? (1 - (bp - 0.78) / 0.22) : 0;
+      }
+
+      // power-on glow
+      var on = clamp((t - 1.6) / 0.45, 0, 1);
+      if (on <= 0) powerGlow.style.opacity = '0';
+      else {
+        var flick = t < 2.0 ? (Math.floor((t - 1.6) * 26) % 2 === 0 ? 1 : 0.45) : 1;
+        powerGlow.style.opacity = clamp(on * flick * (0.78 + 0.22 * Math.sin(t * 2.4)), 0, 1);
+        powerGlow.style.transform = 'scale(' + (0.9 + 0.12 * Math.sin(t * 2.4)) + ')';
+      }
+
+      // shine sweep
+      if (t >= 2.15 && t <= 3.05) {
+        var sp = (t - 2.15) / 0.9;
+        shineClip.style.opacity = '1';
+        shineBar.style.left = (-BADGE.size * 0.7 + sp * BADGE.size * 1.4) + 'px';
+        shineBar.style.opacity = Math.sin(sp * Math.PI) * 0.85;
+      } else shineClip.style.opacity = '0';
+
+      // sparks
+      for (var c = 0; c < SPARKS.length; c++) {
+        var s = SPARKS[c];
+        if (sdt < 0 || sdt > 0.85) { sparkEls[c].style.opacity = '0'; continue; }
+        var spp = clamp((sdt - s.delay) / s.dur, 0, 1);
+        if (spp <= 0 || spp >= 1) { sparkEls[c].style.opacity = '0'; continue; }
+        var rr = E.outQuart(spp) * s.dist;
+        sparkEls[c].style.left = (BADGE.cx + Math.cos(s.ang) * rr) + 'px';
+        sparkEls[c].style.top = (BADGE.cy + Math.sin(s.ang) * rr) + 'px';
+        sparkEls[c].style.width = (s.len * (1 - spp * 0.5)) + 'px';
+        sparkEls[c].style.opacity = 1 - spp;
+        sparkEls[c].style.transform = 'translate(-50%,-50%) rotate(' + s.ang + 'rad)';
+      }
+
+      // flash
+      flash.style.opacity = flashO(t);
+
+      // text
+      var outro = clamp((t - 4.1) / 0.6, 0, 1); // bar + divider bow out after Systems Online
+      var lineP = clamp((t - 1.8) / 0.7, 0, 1);
+      divider.style.width = (380 * lineP) + 'px'; divider.style.opacity = lineP * (1 - outro);
+      var subE = E.outCubic(clamp((t - 1.95) / 0.6, 0, 1));
+      subtitle.style.opacity = subE; subtitle.style.transform = 'translateY(' + ((1 - subE) * 14) + 'px)';
+      loadWrap.style.opacity = clamp((t - 2.05) / 0.4, 0, 1) * (1 - outro);
+      var bf = barFillFn(t);
+      barFill.style.width = bf + '%';
+      loadPct.textContent = Math.round(bf) + '%';
+      if (outro >= 1 && !hintShown) {
+        hintShown = true;
+        hint.style.opacity = '1';
+        if (hint.animate) hint.animate(
+          [{ opacity: 0.3 }, { opacity: 0.95 }],
+          { duration: 1300, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }
+        );
+      }
+      var online = t >= 3.7;
+      loadLabel.textContent = online ? 'Systems Online' : 'Powering Up';
+      loadRow.style.color = online ? '#e8c89a' : '#b98a5e';
+      loadRow.style.textShadow = online ? '0 0 14px rgba(230,170,90,0.5)' : 'none';
+    }
+
+    // ── loop + lifecycle ────────────────────────────────────────────────────────
+    parent.appendChild(overlay);
+    var start = null, raf = 0, finished = false, untilDone = !opts.until;
+    if (opts.until && typeof opts.until.then === 'function') opts.until.then(function () { untilDone = true; }, function () { untilDone = true; });
+
+    return new Promise(function (resolve) {
+      function done() {
+        if (finished) return; finished = true;
+        bootTimers.forEach(clearTimeout);
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', fit);
+        overlay.style.transition = 'opacity ' + fadeOut + 's ease';
+        overlay.style.opacity = '0';
+        setTimeout(function () {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          if (opts.onDone) try { opts.onDone(); } catch (err) {}
+          resolve();
+        }, fadeOut * 1000 + 30);
+      }
+      if (skippable) overlay.addEventListener('click', done);
+
+      function frame(now) {
+        if (start === null) start = now;
+        var t = (now - start) / 1000;
+        render(Math.min(t, duration));
+        if (t >= duration && untilDone) { done(); return; }
+        raf = requestAnimationFrame(frame);
+      }
+      raf = requestAnimationFrame(frame);
+    });
+  }
+
+  var api = { play: play, skip: function () { if (current) current.click(); } };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  window.HellboundSplash = api;
+
+  // data-autoplay support
+  var cs = document.currentScript;
+  if (cs && cs.hasAttribute('data-autoplay')) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { play(); });
+    else play();
+  }
+})();
 (function(){
-var intro=document.getElementById('intro'),logo=document.getElementById('logo'),wm=document.getElementById('wordmark');
-function noLogo(){logo.hidden=true;wm.hidden=false;}
-logo.addEventListener('error',noLogo);
-if(logo.complete&&logo.naturalWidth===0)noLogo();
-var seen=false;try{seen=sessionStorage.getItem('hb_intro')==='1';}catch(e){}
-if(seen){intro.className='gone';return;}
-document.documentElement.classList.add('noscroll');
-var ready=false,done=false;
-setTimeout(function(){ready=true;},1200);
-function go(){
- if(!ready||done)return;done=true;
- try{sessionStorage.setItem('hb_intro','1');}catch(e){}
- intro.classList.add('leaving');
- document.documentElement.classList.remove('noscroll');
- setTimeout(function(){intro.className='gone';var m=document.querySelector('main');if(m){m.setAttribute('tabindex','-1');m.focus({preventScroll:true});}},750);
-}
-document.addEventListener('keydown',go);
-intro.addEventListener('pointerdown',go);
+ var seen=false;try{seen=sessionStorage.getItem('hb_intro')==='1';}catch(e){}
+ var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(seen||reduced||!window.HellboundSplash)return;
+ var root=document.documentElement;root.classList.add('noscroll');
+ window.HellboundSplash.play({skippable:true,until:new Promise(function(){}),onDone:function(){
+  try{sessionStorage.setItem('hb_intro','1');}catch(e){}
+  root.classList.remove('noscroll');
+  var m=document.querySelector('main');if(m){m.setAttribute('tabindex','-1');m.focus({preventScroll:true});}
+ }});
+ function key(){document.removeEventListener('keydown',key);window.HellboundSplash.skip();}
+ document.addEventListener('keydown',key);
 })();
 </script>
 </body>
