@@ -336,9 +336,9 @@ a{color:var(--y)}
       'BRICKS UNIT 05: STANDING BY',
       'WELCOME, VISITOR'
     ];
-    var bootWrap = el({ left: (portrait ? '700px' : '76px'), top: (portrait ? '40px' : '76px'), fontFamily: "'JetBrains Mono', Menlo, Consolas, monospace",
-      fontSize: (portrait ? '15px' : '15px'), lineHeight: (portrait ? '1.7' : '2'), letterSpacing: (portrait ? '0.08em' : '0.14em'), color: '#b98a5e',
-      textShadow: '0 0 8px rgba(185,138,94,0.35)' }, cover);
+    var bootWrap = el({ left: (portrait ? '700px' : 'max(24px, 3vw)'), top: (portrait ? '40px' : 'max(24px, 4vh)'), fontFamily: "'JetBrains Mono', Menlo, Consolas, monospace",
+      fontSize: (portrait ? '15px' : 'clamp(12px, 1.05vw, 17px)'), lineHeight: (portrait ? '1.7' : '2'), letterSpacing: (portrait ? '0.08em' : '0.14em'), color: '#b98a5e',
+      textShadow: '0 0 8px rgba(185,138,94,0.35)' }, portrait ? cover : overlay);
     var bootTimers = BOOT_LINES.map(function (line, i) {
       return setTimeout(function () {
         var l = el({ position: 'static', opacity: '0', transition: 'opacity 0.25s ease' }, bootWrap);
