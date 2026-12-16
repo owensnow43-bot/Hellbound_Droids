@@ -63,7 +63,7 @@ a{color:var(--y)}
 <div class="card">
 <div class="photo"><img src="ap5.jpg" alt="AP-5 mounted on top of Bricks, listening" loading="lazy"></div>
 <h3>AP-5</h3>
-<div class="role">Imperial security droid &middot; Now in private service</div>
+<div class="role">Imperial RA-7 protocol droid &middot; Now in private service</div>
 <p>Formal, exacting and not impressed with you. He rides Bricks' chassis and answers questions in his own voice, powered by an AIPI voice assistant.</p>
 </div>
 
@@ -87,12 +87,20 @@ a{color:var(--y)}
 <div class="role">Former yacht astromech &middot; Coming soon</div>
 <p>A snob with an off-white and teal paint job and a shipping magnate's old manners. The act cracks under stress and he goes back to plain R5 binary.</p>
 </div>
+
+<div class="card soon">
+<div class="wip"><span>Under construction</span></div>
+<h3>L3-37</h3>
+<div class="role">Shop systems &middot; Coming soon</div>
+<p>The Emporium's resident intelligence, being built to keep the shop's files, lists and schedules in order. British, precise, and already opinionated about Owen's timeline.</p>
+</div>
 </section>
 
 <section>
 <div class="talk">
 <h2 style="margin-bottom:8px">Talk to AP-5</h2>
 <p style="margin:0">At the booth, say <strong>&ldquo;Computer&rdquo;</strong> to address him, then ask who he is, who Bricks is, or what he did for the Empire.</p>
+<p style="margin:12px 0 0">Two workshop manuals sit on the table beside him, the factory books for AP-5's model and Bricks'. Pick one up.</p>
 </div>
 </section>
 
@@ -496,7 +504,8 @@ a{color:var(--y)}
 (function(){
  var seen=false;try{seen=sessionStorage.getItem('hb_intro')==='1';}catch(e){}
  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(seen||reduced||!window.HellboundSplash)return;
+ var force=/[?&]intro=1/.test(location.search);
+ if(!window.HellboundSplash||(!force&&(seen||reduced)))return;
  var root=document.documentElement;root.classList.add('noscroll');
  window.HellboundSplash.play({skippable:true,until:new Promise(function(){}),onDone:function(){
   try{sessionStorage.setItem('hb_intro','1');}catch(e){}
@@ -509,3 +518,4 @@ a{color:var(--y)}
 </script>
 </body>
 </html>
+
