@@ -336,7 +336,7 @@ a{color:var(--y)}
       'BRICKS UNIT 05: STANDING BY',
       'WELCOME, VISITOR'
     ];
-    var bootWrap = el({ left: (portrait ? '700px' : 'max(24px, 3vw)'), top: (portrait ? '40px' : 'max(24px, 4vh)'), fontFamily: "'JetBrains Mono', Menlo, Consolas, monospace",
+    var bootWrap = el({ left: (portrait ? '700px' : 'max(40px, 4vw)'), top: (portrait ? '40px' : 'max(64px, 9vh)'), fontFamily: "'JetBrains Mono', Menlo, Consolas, monospace",
       fontSize: (portrait ? '15px' : 'clamp(12px, 1.05vw, 17px)'), lineHeight: (portrait ? '1.7' : '2'), letterSpacing: (portrait ? '0.08em' : '0.14em'), color: '#b98a5e',
       textShadow: '0 0 8px rgba(185,138,94,0.35)' }, portrait ? cover : overlay);
     var bootTimers = BOOT_LINES.map(function (line, i) {
@@ -512,7 +512,7 @@ a{color:var(--y)}
   root.classList.remove('noscroll');
   var m=document.querySelector('main');if(m){m.setAttribute('tabindex','-1');m.focus({preventScroll:true});}
  }});
- function key(){document.removeEventListener('keydown',key);window.HellboundSplash.skip();}
+ function key(e){if(e&&(e.key==='PrintScreen'||e.key==='Shift'||e.key==='Control'||e.key==='Alt'||e.key==='Meta'||e.metaKey||(e.shiftKey&&e.key==='S')))return;document.removeEventListener('keydown',key);window.HellboundSplash.skip();}
  document.addEventListener('keydown',key);
 })();
 </script>
